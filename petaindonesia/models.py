@@ -1,3 +1,20 @@
 from django.db import models
 
-# Create your models here.
+
+# Praktikum 9: model untuk tabel wilayah dari repository GitHub yusufsyaifudin/wilayah-indonesia.
+# Nama tabel dan kolom mengikuti skrip SQL tersebut agar skrip INSERT dapat langsung dijalankan.
+
+class Provinsi(models.Model):
+    id = models.BigIntegerField(primary_key=True)
+    name = models.CharField(max_length=255)
+    alt_name = models.CharField(max_length=255, default='')
+    latitude = models.FloatField(default=0)
+    longitude = models.FloatField(default=0)
+
+    class Meta:
+        db_table = 'provinces'
+        verbose_name = 'Provinsi'
+        verbose_name_plural = 'Daftar Provinsi'
+
+    def __str__(self):
+        return self.name
