@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>WebGIS Django - Praktikum 8 SIG</title>
+    <title>WebGIS Django - Praktikum 9 SIG</title>
     <style>
       :root {
         --navy: #0f2a44;
@@ -205,6 +205,10 @@
         background: #fff4e0;
         color: #9a5b00;
       }
+      .tag.Admin {
+        background: #fde8e8;
+        color: #9b2c2c;
+      }
       .tag.API {
         background: #eef0f3;
         color: var(--redup);
@@ -260,12 +264,12 @@
     <header class="hero">
       <div class="hero-isi">
         <div class="hero-teks">
-        <span class="label">Sistem Informasi Geografis · Pekan 11</span>
-        <h1>WebGIS Django - Praktikum 8 SIG</h1>
+        <span class="label">Sistem Informasi Geografis · Pekan 12</span>
+        <h1>WebGIS Django - Praktikum 9 SIG</h1>
         <p>
-          Aplikasi WebGIS dengan Django, Leaflet.js, dan OpenStreetMap: memuat
-          data GeoJSON dan data non-spasial JSON dari folder static. Pilih
-          halaman di bawah.
+          Aplikasi WebGIS dengan Django, Leaflet.js, dan PostgreSQL + PostGIS:
+          data wilayah dikelola lewat Django Administration dan ditampilkan di
+          peta. Pilih halaman di bawah.
         </p>
         </div>
         <dl class="identitas" aria-label="Identitas mahasiswa">
@@ -279,7 +283,7 @@
       </div>
     </header>
     <main>
-      <a class="unggulan" href="/petaindonesia/petani_jawa/">
+      <a class="unggulan" href="/petaindonesia/wilayah/">
         <span class="ikon" aria-hidden="true">
           <svg
             width="28"
@@ -291,16 +295,17 @@
             stroke-linecap="round"
             stroke-linejoin="round"
           >
-            <path d="M5 21c0-9 5-15 15-16-1 10-7 15-15 16z" />
-            <path d="M5 21l8-8" />
+            <ellipse cx="12" cy="5" rx="8" ry="3" />
+            <path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5" />
+            <path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" />
           </svg>
         </span>
         <span>
-          <span class="tag Mandiri">Praktikum Mandiri</span>
-          <h2>Peta Petani dan Lahan Pertanian Pulau Jawa 2024</h2>
+          <span class="tag Praktikum">Praktikum 9</span>
+          <h2>Peta Wilayah Indonesia dari PostgreSQL + PostGIS</h2>
           <p>
-            Peta choropleth 6 provinsi dengan 5 pilihan variabel dan peringkat
-            provinsi.
+            34 provinsi, 514 kabupaten/kota, dan 7.071 kecamatan dari database
+            dbwebgis, plus query spasial ST_Contains saat peta diklik.
           </p>
         </span>
         <span class="buka">Buka peta</span>
@@ -326,7 +331,8 @@
       <footer>
         Data gempa: <a href="https://data.bmkg.go.id/gempabumi/">BMKG</a>. Peta
         dasar: &copy; OpenStreetMap contributors dan Esri. Data petani: BPS
-        2024, ST2023 (tabel praktikum).<br />
+        2024, ST2023 (tabel praktikum). Data wilayah:
+        <a href="https://github.com/yusufsyaifudin/wilayah-indonesia">wilayah-indonesia</a>.<br />
         Dibuat oleh {{ identitas.nama }} ({{ identitas.nim }}),
         {{ identitas.prodi }}, semester {{ identitas.semester }}, angkatan
         {{ identitas.angkatan }}.

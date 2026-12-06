@@ -40,6 +40,15 @@ HALAMAN = [
      "isi": "34 provinsi dari static/json/provinces.json."},
     {"url": "/petaindonesia/petani_jawa/", "grup": "Praktikum 8", "tag": "Mandiri", "judul": "Praktikum Mandiri: Petani di Pulau Jawa",
      "isi": "Poligon GeoJSON 6 provinsi + data petani_jawa.json (choropleth)."},
+    # Praktikum 9
+    {"url": "/admin/", "grup": "Praktikum 9", "tag": "Admin", "judul": "Django Administration: CRUD Wilayah",
+     "isi": "Kelola Provinsi, Kabupaten/Kota, dan Kecamatan yang tersimpan di PostgreSQL."},
+    {"url": "/petaindonesia/wilayah/", "grup": "Praktikum 9", "tag": "Praktikum", "judul": "Peta Wilayah dari PostgreSQL + PostGIS",
+     "isi": "Telusuri provinsi, kab/kota, kecamatan; klik peta untuk query ST_Contains."},
+    {"url": "/petaindonesia/wilayah/api/provinsi/", "grup": "Praktikum 9", "tag": "API", "judul": "API Provinsi (GeoJSON)",
+     "isi": "34 provinsi dari tabel provinces lewat Django ORM."},
+    {"url": "/petaindonesia/wilayah/api/batas/", "grup": "Praktikum 9", "tag": "API", "judul": "API Batas Provinsi PostGIS (GeoJSON)",
+     "isi": "Poligon dari tabel provinsi, ST_AsGeoJSON + ST_SimplifyPreserveTopology."},
 ]
 
 
