@@ -76,10 +76,17 @@ WSGI_APPLICATION = "webumkm.wsgi.application"
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
+# Praktikum 9: database PostgreSQL (dengan ekstensi PostGIS) yang dibuat di pgAdmin 4.
+# Driver: psycopg2-binary. Nilai bawaan sama dengan modul; dapat diganti lewat
+# environment variable tanpa mengubah kode, misalnya DB_PASSWORD di komputer lain.
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": os.environ.get("DB_NAME", "dbwebgis"),
+        "USER": os.environ.get("DB_USER", "postgres"),
+        "PASSWORD": os.environ.get("DB_PASSWORD", "password123"),
+        "HOST": os.environ.get("DB_HOST", "localhost"),
+        "PORT": os.environ.get("DB_PORT", "5432"),
     }
 }
 
