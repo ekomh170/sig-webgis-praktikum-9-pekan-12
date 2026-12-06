@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Peta Wilayah Indonesia dari PostgreSQL + PostGIS</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <style>
+      :root {
+        --navy: #0f2a44;
+        --biru: #1f4e79;
+        --biru-muda: #e8f0f9;
+        --hijau: #2f855a;
+        --oranye: #dd6b20;
+        --merah: #c53030;
+        --latar: #f3f5f8;
+        --teks: #1b2733;
+        --redup: #5f6b7a;
+        --garis: #e3e8ef;
+        --radius: 14px;
+        --bayang: 0 6px 24px rgba(15, 42, 68, 0.12);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+        color: var(--teks);
+        background: var(--latar);
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        height: 100dvh;
+      }
+      button,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+
+      /* ---------- Bilah atas ---------- */
+      .topbar {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 18px;
+        background: linear-gradient(120deg, var(--navy), var(--biru));
+        color: #fff;
+      }
+      .logo {
+        flex: none;
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        display: grid;
+        place-items: center;
+        background: rgba(255, 255, 255, 0.14);
+      }
+      .topbar h1 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 650;
+        line-height: 1.25;
+      }
+      .topbar p {
+        margin: 2px 0 0;
+        font-size: 12.5px;
+        opacity: 0.8;
+      }
+      .tautan-atas {
+        margin-left: auto;
+        display: flex;
+        gap: 8px;
+      }
+      .kembali {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 12px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.14);
+        color: #fff;
+        font-size: 13px;
+        text-decoration: none;
+      }
+      .kembali:hover,
+      .kembali:focus-visible {
+        background: rgba(255, 255, 255, 0.26);
+      }
+
+      /* ---------- Panel samping + peta ---------- */
+      .tata {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+      }
+      .panel {
+        width: 360px;
+        flex: none;
+        overflow-y: auto;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        background: var(--latar);
+        border-right: 1px solid var(--garis);
+      }
+      .area-peta {
+        flex: 1;
+        min-width: 0;
+        position: relative;
+      }
+      #map {
+        position: absolute;
+        inset: 0;
+        background: #dfe7ef;
+      }
+      .kartu {
+        background: #fff;
+        border: 1px solid var(--garis);
+        border-radius: var(--radius);
+        padding: 14px;
+      }
+      .label-seksi {
+        margin: 0 0 10px;
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--redup);
+      }
+      .angka {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin: 0;
+      }
+      .angka div {
+        padding: 10px 6px;
+        border-radius: 11px;
+        background: var(--latar);
+        text-align: center;
+      }
+      .angka dd {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--navy);
+        font-variant-numeric: tabular-nums;
+      }
+      .angka dt {
+        font-size: 11.5px;
+        color: var(--redup);
+      }
+      .angka .tabel {
+        display: block;
+        font-family: Consolas, monospace;
+        font-size: 10.5px;
+        color: var(--biru);
+      }
+      .catatan-kecil {
+        margin: 10px 0 0;
+        font-size: 12px;
+        line-height: 1.45;
+        color: var(--redup);
+      }
+      code,
+      pre {
+        font-family: Consolas, "Cascadia Mono", monospace;
+      }
+
+      /* Penelusuran wilayah */
+      .remah {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+        margin: 0 0 10px;
+        font-size: 12.5px;
+      }
+      .remah button {
+        border: 0;
+        background: none;
+        padding: 0;
+        color: var(--biru);
+        cursor: pointer;
+        text-decoration: underline;
+      }
+      .remah span {
+        color: var(--redup);
+      }
+      .remah b {
+        font-weight: 650;
+      }
+      .label-pilih {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 12.5px;
+        color: var(--redup);
+      }
+      select {
+        width: 100%;
+        padding: 8px 10px;
+        border: 1px solid var(--garis);
+        border-radius: 10px;
+        background: #fff;
+      }
+      .daftar {
+        list-style: none;
+        margin: 10px 0 0;
+        padding: 0;
+        max-height: 260px;
+        overflow-y: auto;
+        display: grid;
+        gap: 2px;
+      }
+      .daftar button {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 8px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        text-align: left;
+        font-size: 12.5px;
+        cursor: pointer;
+      }
+      .daftar button:hover {
+        background: var(--latar);
+      }
+      .daftar button.pilih {
+        background: var(--biru-muda);
+        font-weight: 650;
+      }
+      .daftar .jml {
+        flex: none;
+        color: var(--redup);
+        font-variant-numeric: tabular-nums;
+      }
+      .ringkas {
+        margin: 8px 0 0;
+        font-size: 12.5px;
+        line-height: 1.45;
+        color: var(--redup);
+      }
+
+      /* Hasil query PostGIS */
+      pre.sql {
+        margin: 0 0 10px;
+        padding: 9px 10px;
+        border-radius: 10px;
+        background: #12263a;
+        color: #d6e4f0;
+        font-size: 11px;
+        line-height: 1.45;
+        overflow-x: auto;
+      }
+      pre.sql .kw {
+        color: #f6ad55;
+      }
+      .hasil {
+        margin: 0;
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 5px 10px;
+        font-size: 13px;
+      }
+      .hasil dt {
+        color: var(--redup);
+      }
+      .hasil dd {
+        margin: 0;
+        font-variant-numeric: tabular-nums;
+      }
+      .hasil .besar {
+        font-weight: 700;
+        color: var(--navy);
+      }
+      .kosong {
+        margin: 0;
+        font-size: 12.5px;
+        line-height: 1.45;
+        color: var(--redup);
+      }
+      .pembuat {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--garis);
+        border-radius: 12px;
+        background: #fff;
+        font-size: 12px;
+        line-height: 1.4;
+        color: var(--redup);
+      }
+      .pembuat .inisial {
+        flex: none;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: var(--biru);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .pembuat b {
+        display: block;
+        color: var(--teks);
+        font-size: 12.5px;
+      }
+
+      /* ---------- Kontrol di atas peta ---------- */
+      .leaflet-container {
+        font-family: inherit;
+      }
+      /* Chrome menggambar kotak fokus (bounding box) pada path SVG yang diklik */
+      .leaflet-interactive:focus {
+        outline: none;
+      }
+      .leaflet-bar,
+      .leaflet-control-layers,
+      .kotak {
+        border: 0 !important;
+        border-radius: 12px !important;
+        box-shadow: var(--bayang) !important;
+      }
+      .kotak {
+        background: rgba(255, 255, 255, 0.96);
+        padding: 9px 12px;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      .legenda h4 {
+        margin: 0 0 4px;
+        font-size: 12px;
+      }
+      .legenda div {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .legenda i {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        display: inline-block;
+        border: 2px solid #fff;
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+      }
+      .legenda i.poli {
+        border-radius: 3px;
+        background: rgba(31, 78, 121, 0.12);
+        border: 2px solid var(--biru);
+        box-shadow: none;
+      }
+      .memuat {
+        position: absolute;
+        inset: 0;
+        z-index: 1000;
+        display: grid;
+        place-items: center;
+        align-content: center;
+        gap: 12px;
+        background: rgba(243, 245, 248, 0.85);
+        font-size: 14px;
+        color: var(--redup);
+        transition: opacity 0.3s;
+      }
+      .memuat.selesai {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .putar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        border: 4px solid var(--garis);
+        border-top-color: var(--biru);
+        animation: putar 0.9s linear infinite;
+      }
+      @keyframes putar {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .error {
+        max-width: 360px;
+        padding: 0 16px;
+        text-align: center;
+        color: #b00020;
+      }
+
+      /* ---------- Layar sempit (ponsel): peta di atas, panel di bawah ---------- */
+      @media (max-width: 700px) {
+        .topbar {
+          padding: 8px 12px;
+          gap: 10px;
+        }
+        .logo {
+          width: 32px;
+          height: 32px;
+        }
+        .topbar h1 {
+          font-size: 15px;
+        }
+        .topbar p,
+        .kembali span {
+          display: none;
+        }
+        .tata {
+          flex-direction: column;
+        }
+        .area-peta {
+          flex: none;
+          height: 55%;
+          order: -1;
+        }
+        .panel {
+          width: 100%;
+          flex: 1;
+          padding: 12px;
+          gap: 12px;
+          border-right: 0;
+          border-top: 1px solid var(--garis);
+        }
+        .kotak {
+          padding: 7px 9px;
+          font-size: 11px;
+        }
+      }
+    </style>
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <ellipse cx="12" cy="5" rx="8" ry="3" />
+          <path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5" />
+          <path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" />
+        </svg>
+      </div>
+      <div>
+        <h1>Peta Wilayah Indonesia dari PostgreSQL + PostGIS</h1>
+        <p>Provinsi, kabupaten/kota, dan kecamatan dari database dbwebgis · Praktikum 9</p>
+      </div>
+      <nav class="tautan-atas">
+        <a class="kembali" href="/admin/" title="Django Administration">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+          </svg>
+          <span>Admin CRUD</span>
+        </a>
+        <a class="kembali" href="/" title="Kembali ke beranda">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+          <span>Beranda</span>
+        </a>
+      </nav>
+    </header>
+
+    <div class="tata">
+      <aside class="panel">
+        <section class="kartu" aria-labelledby="judul-db">
+          <h2 class="label-seksi" id="judul-db">Isi database dbwebgis</h2>
+          <dl class="angka">
+            <div><dd>{{ jumlah.provinsi }}</dd><dt>Provinsi<span class="tabel">provinces</span></dt></div>
+            <div><dd>{{ jumlah.kabkota }}</dd><dt>Kab/Kota<span class="tabel">regencies</span></dt></div>
+            <div><dd>{{ jumlah.kecamatan }}</dd><dt>Kecamatan<span class="tabel">districts</span></dt></div>
+          </dl>
+          <p class="catatan-kecil" id="info-batas">Memuat poligon batas provinsi dari tabel PostGIS <code>provinsi</code>...</p>
+        </section>
+
+        <section class="kartu" aria-labelledby="judul-telusur">
+          <h2 class="label-seksi" id="judul-telusur">Telusuri wilayah</h2>
+          <nav class="remah" id="remah" aria-label="Posisi wilayah"></nav>
+          <label for="pilih-provinsi" class="label-pilih">Provinsi</label>
+          <select id="pilih-provinsi">
+            <option value="">Semua provinsi (Indonesia)</option>
+          </select>
+          <p class="ringkas" id="ringkas">Pilih provinsi atau klik titik provinsi di peta untuk menampilkan kabupaten/kotanya.</p>
+          <ul class="daftar" id="daftar"></ul>
+        </section>
+
+        <section class="kartu" aria-labelledby="judul-cari">
+          <h2 class="label-seksi" id="judul-cari">Klik peta: query PostGIS</h2>
+          <pre class="sql"><span class="kw">SELECT</span> b.id, p.name
+<span class="kw">FROM</span> provinsi b <span class="kw">JOIN</span> provinces p <span class="kw">ON</span> p.id = b.id
+<span class="kw">WHERE</span> ST_Contains(b.geom,
+  ST_SetSRID(ST_MakePoint(<span id="sql-lon">bujur</span>, <span id="sql-lat">lintang</span>), 4326));</pre>
+          <div id="hasil-cari">
+            <p class="kosong">Klik di mana saja pada peta. Server menjalankan query di atas, lalu mencari kabupaten/kota terdekat dengan <code>ST_Distance</code>.</p>
+          </div>
+        </section>
+
+        <div class="pembuat">
+          <span class="inisial" aria-hidden="true">EM</span>
+          <span><b>{{ identitas.nama }}</b>NIM {{ identitas.nim }} · {{ identitas.prodi }}<br />Semester {{ identitas.semester }} · Angkatan {{ identitas.angkatan }}</span>
+        </div>
+      </aside>
+
+      <main class="area-peta">
+        <div id="map" aria-label="Peta wilayah Indonesia"></div>
+        <div class="memuat" id="memuat" role="status">
+          <div class="putar"></div>
+          <div>Membaca data wilayah dari PostgreSQL...</div>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      const API = {
+        provinsi: "{% url 'api_provinsi' %}",
+        kabkota: (id) => "{% url 'api_kabkota' 0 %}".replace("/0/", `/${id}/`),
+        kecamatan: (id) => "{% url 'api_kecamatan' 0 %}".replace("/0/", `/${id}/`),
+        batas: "{% url 'api_batas' %}",
+        cari: "{% url 'api_cari' %}",
+      };
+      const WARNA = { provinsi: "#1f4e79", kabkota: "#2f855a", kecamatan: "#dd6b20", klik: "#c53030" };
+      const fmt = (n, d = 0) =>
+        Number(n).toLocaleString("id-ID", { minimumFractionDigits: d, maximumFractionDigits: d });
+      const el = (id) => document.getElementById(id);
+      const esc = (s) =>
+        String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+      async function ambil(url) {
+        const respon = await fetch(url);
+        if (!respon.ok) throw new Error(`${url} -> HTTP ${respon.status}`);
+        return respon.json();
+      }
+
+      // ---------- Peta dasar dan lapisan ----------
+      const map = L.map("map").setView([-2.5, 118], 5);
+      const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      }).addTo(map);
+      const topo = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
+        { maxZoom: 19, attribution: "Tiles &copy; Esri" },
+      );
+
+      let batasSorot = null;
+      const gayaBatas = () => ({ color: WARNA.provinsi, weight: 1.5, fillColor: WARNA.provinsi, fillOpacity: 0.06 });
+      const lapisBatas = L.geoJSON(null, {
+        style: gayaBatas,
+        onEachFeature: (f, layer) => layer.bindTooltip(`${f.properties.nama} (poligon PostGIS)`, { sticky: true }),
+      }).addTo(map);
+      const lapisProvinsi = L.layerGroup().addTo(map);
+      const lapisKabkota = L.layerGroup().addTo(map);
+      const lapisKecamatan = L.layerGroup().addTo(map);
+      const lapisKlik = L.layerGroup().addTo(map);
+
+      L.control
+        .layers(
+          { OpenStreetMap: osm, "Esri World Topo Map": topo },
+          {
+            "Batas provinsi (PostGIS)": lapisBatas,
+            "Provinsi (provinces)": lapisProvinsi,
+            "Kabupaten/Kota (regencies)": lapisKabkota,
+            "Kecamatan (districts)": lapisKecamatan,
+          },
+        )
+        .addTo(map);
+      L.control.scale({ imperial: false }).addTo(map);
+
+      const legenda = L.control({ position: "bottomright" });
+      legenda.onAdd = () => {
+        const div = L.DomUtil.create("div", "kotak legenda");
+        div.innerHTML =
+          "<h4>Sumber: database dbwebgis</h4>" +
+          `<div><i style="background:${WARNA.provinsi}"></i>Provinsi</div>` +
+          `<div><i style="background:${WARNA.kabkota}"></i>Kabupaten/Kota</div>` +
+          `<div><i style="background:${WARNA.kecamatan}"></i>Kecamatan</div>` +
+          '<div><i class="poli"></i>Poligon provinsi (PostGIS)</div>' +
+          `<div><i style="background:${WARNA.klik}"></i>Titik yang diklik</div>`;
+        return div;
+      };
+      legenda.addTo(map);
+
+      function titik(feature, warna, radius) {
+        const [lon, lat] = feature.geometry.coordinates; // GeoJSON: [bujur, lintang]
+        return L.circleMarker([lat, lon], {
+          radius,
+          color: "#fff",
+          weight: 1.5,
+          fillColor: warna,
+          fillOpacity: 0.95,
+          bubblingMouseEvents: false, // klik titik tidak ikut memicu query klik peta
+        });
+      }
+
+      function batasSemua(lapis, opsi) {
+        const layers = lapis.getLayers();
+        if (layers.length) map.fitBounds(L.featureGroup(layers).getBounds(), opsi);
+      }
+
+      // ---------- Status penelusuran ----------
+      const status = { provinsi: null, kabkota: null };
+
+      function tulisRemah() {
+        const bagian = ['<button type="button" data-ke="indonesia">Indonesia</button>'];
+        if (status.provinsi) {
+          bagian.push("<span>&rsaquo;</span>");
+          bagian.push(
+            status.kabkota
+              ? `<button type="button" data-ke="provinsi">${esc(status.provinsi.name)}</button>`
+              : `<b>${esc(status.provinsi.name)}</b>`,
+          );
+        }
+        if (status.kabkota) bagian.push(`<span>&rsaquo;</span><b>${esc(status.kabkota.name)}</b>`);
+        el("remah").innerHTML = bagian.join(" ");
+      }
+      el("remah").addEventListener("click", (e) => {
+        const ke = e.target.dataset.ke;
+        if (ke === "indonesia") keIndonesia();
+        if (ke === "provinsi") pilihProvinsi(status.provinsi.id);
+      });
+
+      function keIndonesia() {
+        status.provinsi = status.kabkota = null;
+        lapisKabkota.clearLayers();
+        lapisKecamatan.clearLayers();
+        el("pilih-provinsi").value = "";
+        el("daftar").innerHTML = "";
+        el("ringkas").textContent =
+          "Pilih provinsi atau klik titik provinsi di peta untuk menampilkan kabupaten/kotanya.";
+        tulisRemah();
+        batasSemua(lapisProvinsi, { padding: [20, 20] });
+      }
+
+      async function pilihProvinsi(id) {
+        const data = await ambil(API.kabkota(id));
+        status.provinsi = data.provinsi;
+        status.kabkota = null;
+        el("pilih-provinsi").value = String(id);
+        lapisKabkota.clearLayers();
+        lapisKecamatan.clearLayers();
+        data.features.forEach((f) => {
+          const p = f.properties;
+          titik(f, WARNA.kabkota, 6)
+            .bindTooltip(`${esc(p.name)}<br>${p.jumlah_kecamatan} kecamatan`)
+            .on("click", () => pilihKabkota(p.id))
+            .addTo(lapisKabkota);
+        });
+        const total = data.features.reduce((s, f) => s + f.properties.jumlah_kecamatan, 0);
+        el("ringkas").textContent =
+          `${data.features.length} kabupaten/kota dengan ${fmt(total)} kecamatan. ` +
+          "Klik salah satu untuk menampilkan kecamatannya.";
+        el("daftar").innerHTML = data.features
+          .map(
+            (f) =>
+              `<li><button type="button" data-id="${f.properties.id}"><span>${esc(f.properties.name)}</span>` +
+              `<span class="jml">${f.properties.jumlah_kecamatan} kec.</span></button></li>`,
+          )
+          .join("");
+        tulisRemah();
+        batasSemua(lapisKabkota, { padding: [30, 30] });
+      }
+      el("daftar").addEventListener("click", (e) => {
+        const tombol = e.target.closest("button[data-id]");
+        if (tombol) pilihKabkota(Number(tombol.dataset.id));
+      });
+      el("pilih-provinsi").addEventListener("change", (e) => {
+        if (e.target.value) pilihProvinsi(Number(e.target.value));
+        else keIndonesia();
+      });
+
+      async function pilihKabkota(id) {
+        const data = await ambil(API.kecamatan(id));
+        if (!status.provinsi || status.provinsi.id !== data.kabkota.province_id) {
+          await pilihProvinsi(data.kabkota.province_id);
+        }
+        status.kabkota = data.kabkota;
+        lapisKecamatan.clearLayers();
+        data.features.forEach((f) =>
+          titik(f, WARNA.kecamatan, 4.5).bindTooltip(esc(f.properties.name)).addTo(lapisKecamatan),
+        );
+        document
+          .querySelectorAll("#daftar button")
+          .forEach((b) => b.classList.toggle("pilih", Number(b.dataset.id) === id));
+        const tombol = document.querySelector(`#daftar button[data-id="${id}"]`);
+        if (tombol) tombol.scrollIntoView({ block: "nearest" });
+        let teks = `${data.kabkota.name}: ${data.features.length} kecamatan tampil di peta`;
+        if (data.tanpa_koordinat) teks += `, ${data.tanpa_koordinat} lainnya tidak punya koordinat pada data sumber`;
+        el("ringkas").textContent = teks + ".";
+        tulisRemah();
+        batasSemua(lapisKecamatan, { padding: [40, 40], maxZoom: 12 });
+      }
+
+      // ---------- Klik peta: ST_Contains + ST_Distance di PostGIS ----------
+      map.on("click", async (e) => {
+        const lat = e.latlng.lat.toFixed(5);
+        const lon = e.latlng.lng.toFixed(5);
+        el("sql-lon").textContent = lon;
+        el("sql-lat").textContent = lat;
+        lapisKlik.clearLayers();
+        L.circleMarker(e.latlng, { radius: 7, color: "#fff", weight: 2, fillColor: WARNA.klik, fillOpacity: 1 }).addTo(
+          lapisKlik,
+        );
+        if (batasSorot) lapisBatas.resetStyle(batasSorot);
+        batasSorot = null;
+        try {
+          const h = await ambil(`${API.cari}?lat=${lat}&lon=${lon}`);
+          let html = '<dl class="hasil">';
+          html += `<dt>Titik</dt><dd>${fmt(h.titik.lat, 5)}, ${fmt(h.titik.lon, 5)}</dd>`;
+          if (h.provinsi) {
+            html += `<dt>Provinsi</dt><dd class="besar">${esc(h.provinsi.name)} (id ${h.provinsi.id})</dd>`;
+            html += `<dt>Luas poligon</dt><dd>${fmt(h.provinsi.luas_km2, 2)} km&sup2; (ST_Area)</dd>`;
+            lapisBatas.eachLayer((l) => {
+              if (l.feature.properties.id === h.provinsi.id) {
+                batasSorot = l;
+                l.setStyle({ weight: 3, color: WARNA.klik, fillOpacity: 0.15, fillColor: WARNA.klik });
+              }
+            });
+          } else {
+            html +=
+              "<dt>Provinsi</dt><dd>Tidak ada poligon yang memuat titik ini " +
+              "(tabel provinsi baru berisi 6 provinsi Pulau Jawa)</dd>";
+          }
+          if (h.kabkota_terdekat) {
+            const k = h.kabkota_terdekat;
+            html +=
+              `<dt>Kab/kota terdekat</dt><dd>${esc(k.name)}, ${esc(k.province)}<br>` +
+              `${fmt(k.jarak_km, 2)} km ke titik pusatnya (ST_Distance)</dd>`;
+          }
+          el("hasil-cari").innerHTML = html + "</dl>";
+          L.popup()
+            .setLatLng(e.latlng)
+            .setContent(
+              h.provinsi
+                ? `<b>${esc(h.provinsi.name)}</b><br>ST_Contains = true`
+                : "Di luar poligon provinsi yang tersimpan",
+            )
+            .openOn(map);
+        } catch (err) {
+          el("hasil-cari").innerHTML = `<p class="kosong">Query gagal: ${esc(err.message)}</p>`;
+        }
+      });
+
+      // ---------- Muat data awal ----------
+      (async () => {
+        try {
+          const [provinsi, batas] = await Promise.all([ambil(API.provinsi), ambil(API.batas)]);
+          lapisBatas.addData(batas);
+          el("info-batas").innerHTML =
+            `${batas.features.length} poligon provinsi dari tabel PostGIS <code>provinsi</code>, disederhanakan ` +
+            "dengan <code>ST_SimplifyPreserveTopology</code> (toleransi {{ toleransi }}&deg;) sebelum dikirim sebagai GeoJSON.";
+          provinsi.features.forEach((f) => {
+            const p = f.properties;
+            titik(f, WARNA.provinsi, 7.5)
+              .bindTooltip(`${esc(p.name)}<br>${p.jumlah_kabkota} kabupaten/kota`)
+              .on("click", () => pilihProvinsi(p.id))
+              .addTo(lapisProvinsi);
+            el("pilih-provinsi").insertAdjacentHTML(
+              "beforeend",
+              `<option value="${p.id}">${p.id} - ${esc(p.name)} (${p.jumlah_kabkota} kab/kota)</option>`,
+            );
+          });
+          tulisRemah();
+          if (provinsi.features.length) {
+            batasSemua(lapisProvinsi, { padding: [20, 20] });
+          } else {
+            el("ringkas").textContent = "Tabel provinces masih kosong. Jalankan skrip INSERT provinsi di pgAdmin 4.";
+          }
+          el("memuat").classList.add("selesai");
+        } catch (err) {
+          el("memuat").innerHTML =
+            `<div class="error"><b>Data wilayah gagal dimuat.</b><br>${esc(err.message)}<br>` +
+            "Pastikan server PostgreSQL berjalan dan migrasi sudah dijalankan.</div>";
+        }
+      })();
+    </script>
+  </body>
+</html>
