@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WebGIS Django - Praktikum 8 SIG</title>
+    <style>
+      :root {
+        --navy: #0f2a44;
+        --biru: #1f4e79;
+        --biru-muda: #e8f0f9;
+        --hijau: #2f855a;
+        --hijau-muda: #e6f4ec;
+        --latar: #f3f5f8;
+        --teks: #1b2733;
+        --redup: #5f6b7a;
+        --garis: #e3e8ef;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family:
+          "Segoe UI",
+          system-ui,
+          -apple-system,
+          sans-serif;
+        background: var(--latar);
+        color: var(--teks);
+      }
+      .hero {
+        background: linear-gradient(120deg, var(--navy), var(--biru));
+        color: #fff;
+        padding: 36px 20px 76px;
+      }
+      .hero-isi,
+      main {
+        max-width: 960px;
+        margin: 0 auto;
+      }
+      .hero-isi {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 20px 32px;
+      }
+      .hero-teks {
+        flex: 1 1 420px;
+      }
+      .identitas {
+        flex: 0 1 300px;
+        margin: 0;
+        padding: 14px 16px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 5px 14px;
+        font-size: 13.5px;
+      }
+      .identitas .kepala {
+        grid-column: 1 / -1;
+        margin-bottom: 4px;
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        opacity: 0.75;
+      }
+      .identitas dt {
+        opacity: 0.75;
+      }
+      .identitas dd {
+        margin: 0;
+        font-weight: 600;
+      }
+      .hero .label {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.15);
+        font-size: 12.5px;
+      }
+      .hero h1 {
+        margin: 12px 0 8px;
+        font-size: clamp(24px, 4vw, 34px);
+        line-height: 1.2;
+      }
+      .hero p {
+        margin: 0;
+        max-width: 620px;
+        line-height: 1.55;
+        opacity: 0.85;
+      }
+      main {
+        padding: 0 20px 40px;
+        margin-top: -52px;
+      }
+
+      /* Kartu unggulan: Praktikum Mandiri */
+      .unggulan {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding: 20px 22px;
+        border-radius: 16px;
+        background: #fff;
+        box-shadow: 0 10px 30px rgba(15, 42, 68, 0.14);
+        color: inherit;
+        text-decoration: none;
+        transition: transform 0.15s;
+      }
+      .unggulan:hover,
+      .unggulan:focus-visible {
+        transform: translateY(-2px);
+      }
+      .unggulan .ikon {
+        flex: none;
+        width: 56px;
+        height: 56px;
+        border-radius: 14px;
+        display: grid;
+        place-items: center;
+        background: var(--hijau-muda);
+        color: var(--hijau);
+      }
+      .unggulan h2 {
+        margin: 4px 0;
+        font-size: 18px;
+      }
+      .unggulan p {
+        margin: 0;
+        font-size: 14px;
+        color: var(--redup);
+      }
+      .unggulan .buka {
+        margin-left: auto;
+        flex: none;
+        padding: 9px 16px;
+        border-radius: 999px;
+        background: var(--biru);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      h2.grup {
+        margin: 32px 0 12px;
+        font-size: 13px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--redup);
+      }
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+        gap: 12px;
+      }
+      a.kartu {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 16px;
+        background: #fff;
+        border: 1px solid var(--garis);
+        border-radius: 14px;
+        color: inherit;
+        text-decoration: none;
+        transition:
+          border-color 0.15s,
+          box-shadow 0.15s,
+          transform 0.15s;
+      }
+      a.kartu:hover,
+      a.kartu:focus-visible {
+        border-color: var(--biru);
+        box-shadow: 0 6px 20px rgba(15, 42, 68, 0.1);
+        transform: translateY(-2px);
+      }
+      a:focus-visible {
+        outline: 2px solid var(--hijau);
+        outline-offset: 2px;
+      }
+      .tag {
+        align-self: flex-start;
+        padding: 2px 9px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 600;
+        background: var(--biru-muda);
+        color: var(--biru);
+      }
+      .tag.Mandiri {
+        background: var(--hijau-muda);
+        color: var(--hijau);
+      }
+      .tag.Praktikum {
+        background: #fff4e0;
+        color: #9a5b00;
+      }
+      .tag.API {
+        background: #eef0f3;
+        color: var(--redup);
+      }
+      .judul {
+        font-weight: 650;
+      }
+      .isi {
+        font-size: 13.5px;
+        color: var(--redup);
+        line-height: 1.45;
+      }
+      .url {
+        margin-top: auto;
+        padding-top: 6px;
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 12px;
+        color: var(--biru);
+      }
+      footer {
+        margin-top: 32px;
+        font-size: 13px;
+        color: var(--redup);
+      }
+      footer a {
+        color: var(--biru);
+      }
+
+      @media (max-width: 700px) {
+        .hero {
+          padding: 24px 16px 64px;
+        }
+        main {
+          padding: 0 14px 32px;
+        }
+        .unggulan {
+          flex-wrap: wrap;
+          gap: 14px;
+          padding: 18px;
+        }
+        .unggulan .ikon {
+          display: none;
+        }
+        .unggulan .buka {
+          margin-left: 0;
+          width: 100%;
+          text-align: center;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="hero">
+      <div class="hero-isi">
+        <div class="hero-teks">
+        <span class="label">Sistem Informasi Geografis · Pekan 11</span>
+        <h1>WebGIS Django - Praktikum 8 SIG</h1>
+        <p>
+          Aplikasi WebGIS dengan Django, Leaflet.js, dan OpenStreetMap: memuat
+          data GeoJSON dan data non-spasial JSON dari folder static. Pilih
+          halaman di bawah.
+        </p>
+        </div>
+        <dl class="identitas" aria-label="Identitas mahasiswa">
+          <span class="kepala">Identitas</span>
+          <dt>Nama</dt><dd>{{ identitas.nama }}</dd>
+          <dt>NIM</dt><dd>{{ identitas.nim }}</dd>
+          <dt>Prodi</dt><dd>{{ identitas.prodi }}</dd>
+          <dt>Semester</dt><dd>{{ identitas.semester }}</dd>
+          <dt>Angkatan</dt><dd>{{ identitas.angkatan }}</dd>
+        </dl>
+      </div>
+    </header>
+    <main>
+      <a class="unggulan" href="/petaindonesia/petani_jawa/">
+        <span class="ikon" aria-hidden="true">
+          <svg
+            width="28"
+            height="28"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M5 21c0-9 5-15 15-16-1 10-7 15-15 16z" />
+            <path d="M5 21l8-8" />
+          </svg>
+        </span>
+        <span>
+          <span class="tag Mandiri">Praktikum Mandiri</span>
+          <h2>Peta Petani dan Lahan Pertanian Pulau Jawa 2024</h2>
+          <p>
+            Peta choropleth 6 provinsi dengan 5 pilihan variabel dan peringkat
+            provinsi.
+          </p>
+        </span>
+        <span class="buka">Buka peta</span>
+      </a>
+
+      {% regroup halaman by grup as daftar_grup %}
+      {% for g in daftar_grup reversed %}
+      <h2 class="grup">{{ g.grouper }}</h2>
+      <ul>
+        {% for h in g.list %}
+        <li>
+          <a class="kartu" href="{{ h.url }}">
+            <span class="tag {{ h.tag }}">{{ h.tag }}</span>
+            <span class="judul">{{ h.judul }}</span>
+            <span class="isi">{{ h.isi }}</span>
+            <span class="url">{{ h.url }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endfor %}
+
+      <footer>
+        Data gempa: <a href="https://data.bmkg.go.id/gempabumi/">BMKG</a>. Peta
+        dasar: &copy; OpenStreetMap contributors dan Esri. Data petani: BPS
+        2024, ST2023 (tabel praktikum).<br />
+        Dibuat oleh {{ identitas.nama }} ({{ identitas.nim }}),
+        {{ identitas.prodi }}, semester {{ identitas.semester }}, angkatan
+        {{ identitas.angkatan }}.
+      </footer>
+    </main>
+  </body>
+</html>
